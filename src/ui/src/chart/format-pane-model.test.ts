@@ -1,4 +1,4 @@
-import { applyChartEditIntent, type ChartSpace } from 'ooxml-core/chart';
+import { applyChartEditIntent, setChartGrouping, type ChartSpace } from 'ooxml-core/chart';
 import { describe, expect, it } from 'vitest';
 
 import { translateChartFormatText } from './format-pane-common';
@@ -62,6 +62,21 @@ describe('chartSpaceFormatSource', () => {
 		expect(options.sections[0]!.fields.map((f) => [f.id, f.kind === 'number' && f.value])).toEqual([
 			['series.overlap', -27],
 			['series.gapWidth', 219],
+		]);
+	});
+
+	it('offers the label positions the core allows for the group', () => {
+		const positions = (space: ChartSpace) => {
+			const source = chartSpaceFormatSource(space);
+			const model = buildChartFormatModel(source, 'dataLabels:0', 'options');
+			const field = model.sections[0]!.fields.find((f) => f.id === 'labels.position');
+			return field?.kind === 'radio' ? field.choices.map((c) => c.value) : undefined;
+		};
+		expect(positions(columnSpace())).toEqual(['ctr', 'inEnd', 'inBase', 'outEnd']);
+		expect(positions(setChartGrouping(columnSpace(), 'stacked'))).toEqual([
+			'ctr',
+			'inEnd',
+			'inBase',
 		]);
 	});
 

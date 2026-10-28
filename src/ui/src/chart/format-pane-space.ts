@@ -252,6 +252,7 @@ export function chartSpaceFormatSource(
 			if (value !== undefined) view[key] = value;
 		};
 		set('chartType', group && chartTypeOf(group));
+		set('grouping', group?.grouping);
 		set('showSeriesName', pick('showSeriesName'));
 		set('showCategory', pick('showCategoryName'));
 		set('showValue', pick('showValue'));

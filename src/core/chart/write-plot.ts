@@ -6,6 +6,7 @@
 // splitType, splitPos, custSplit, secondPieSize, serLines, bandFmts, axId, extLst. Groups come before axes, as Office writes them.
 import type { ChartPlotArea, ChartPlotGroup } from './model';
 import type { ChartLines, ChartShapeProperties } from './model-series';
+import { chartLabelPositions } from './label-positions';
 import { CHART_GROUP_ELEMENTS } from './parse-plot';
 import { axisXml } from './write-axes';
 import { dataTableXml } from './write-chrome';
@@ -44,8 +45,12 @@ function groupElement(group: ChartPlotGroup): string {
 	return match[0];
 }
 
-/** One chart group (`c:barChart`, `c:pie3DChart`...). */
+/**
+ * One chart group (`c:barChart`, `c:pie3DChart`...). Data label positions the group's family does
+ * not allow (`label-positions.ts`) are left out, since Office refuses the part otherwise.
+ */
 export function groupXml(context: ChartWriteContext, group: ChartPlotGroup): string {
+	const positions = chartLabelPositions(group);
 	return elementXml(
 		groupElement(group),
 		valXml('ofPieType', group.ofPieType) +
@@ -55,8 +60,10 @@ export function groupXml(context: ChartWriteContext, group: ChartPlotGroup): str
 			valXml('barDir', group.barDirection) +
 			valXml('grouping', group.grouping) +
 			valXml('varyColors', group.varyColors) +
-			group.series.map((series, position) => seriesXml(context, series, position)).join('') +
-			dataLabelsXml(context, group.dataLabels) +
+			group.series
+				.map((series, position) => seriesXml(context, series, position, positions))
+				.join('') +
+			dataLabelsXml(context, group.dataLabels, positions) +
 			valXml('gapWidth', group.gapWidth) +
 			valXml('overlap', group.overlap) +
 			linesXml(context, 'dropLines', group.dropLines, group.dropLinesSpPr) +

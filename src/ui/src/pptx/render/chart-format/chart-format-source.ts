@@ -86,6 +86,7 @@ export function pptxChartFormatSource(data: PptxChartData): ChartFormatSource {
 				: chartLevel;
 			return {
 				chartType: data.chartType,
+				grouping: data.grouping,
 				seriesScoped: series !== undefined,
 				showSeriesName: labels.showSeriesName,
 				showCategory: labels.showCategory,

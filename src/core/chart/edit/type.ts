@@ -4,7 +4,9 @@
 // requires, demotes `clustered` grouping outside bar charts, and axes no group references any more
 // are removed. Where PowerPoint has nothing to say Excel's choices apply (`xlsx/write/chart-space`):
 // pie charts vary colours by point, a doughnut gets a 50% hole, a chart gaining axes gets Excel's
-// two default axes, and stacked bars overlap fully. A combination chart becomes one group.
+// two default axes, and stacked bars overlap fully. A combination chart becomes one group. Data
+// label positions the new family does not allow are dropped (`label-positions.ts`).
+import { stripChartLabelPositions } from '../label-positions';
 import { CHART_GROUP_ELEMENTS } from '../parse-plot';
 import type { ChartAxis, ChartGroupKind, ChartPlotGroup, ChartSpace } from '../model';
 import type { ChartSpaceSeries } from '../model-series';
@@ -171,6 +173,7 @@ export function setChartType(space: ChartSpace, target: ChartTypeTarget): ChartS
 			base.axisIds.length < 3
 		)
 			group.grouping = 'clustered';
+		stripChartLabelPositions(group);
 		const axes = groupAxes(draft, base, group);
 		group.axisIds = axes.flatMap((axis) => (axis.id === undefined ? [] : [axis.id]));
 		draft.plotArea.groups = [group];
@@ -188,12 +191,16 @@ export function setChartType(space: ChartSpace, target: ChartTypeTarget): ChartS
 	});
 }
 
-/** Sets the grouping of every bar, line and area group (PowerPoint's `setChartGrouping`). */
+/**
+ * Sets the grouping of every bar, line and area group (PowerPoint's `setChartGrouping`). Stacking
+ * bars drops the Outside End label position they no longer allow.
+ */
 export function setChartGrouping(space: ChartSpace, grouping: ChartGrouping): ChartSpace {
 	return editChartSpace(space, (draft) => {
 		for (const group of draft.plotArea.groups) {
 			if (!(GROUP_FIELDS[group.element] ?? []).includes('grouping')) continue;
 			group.grouping = groupingFor(group.element, grouping);
+			stripChartLabelPositions(group);
 			if (group.kind !== 'bar') continue;
 			if (group.grouping === 'clustered' || group.grouping === 'standard') {
 				if (group.overlap === 100) delete group.overlap;

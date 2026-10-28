@@ -2,6 +2,7 @@
 // 21.2.2: CT_BarChart, CT_LineChart... and CT_BarSer, CT_LineSer...). The same content models as
 // PowerPoint's `chart-container-content-model.ts`, expressed over the neutral model so a type switch
 // keeps exactly what the new type allows.
+import { chartLabelPositions, chartLabelsWithPositions } from '../label-positions';
 import type { ChartGroupKind, ChartPlotGroup } from '../model';
 import type { ChartDataPoint, ChartSpaceSeries } from '../model-series';
 import { isXYChartKind } from './series';
@@ -90,7 +91,8 @@ const ALWAYS: SeriesField[] = ['index', 'order', 'tx', 'spPr', 'extLst'];
 /**
  * A series of a `from` group as a series of a `to` group: categories and values become x and y
  * values for scatter and bubble charts and back, and fields the new type does not allow are
- * dropped (a category chart keeps one set of y error bars).
+ * dropped (a category chart keeps one set of y error bars), as are label positions no variant of
+ * the new family allows (`setChartType` then applies the new group's own, narrower set).
  */
 export function stripSeriesForKind(
 	series: ChartSpaceSeries,
@@ -110,6 +112,12 @@ export function stripSeriesForKind(
 	for (const key of Object.keys(source) as SeriesField[])
 		if (allowed.has(key) && source[key] !== undefined) Object.assign(next, { [key]: source[key] });
 	next.dataPoints = (next.dataPoints ?? []).map((point) => pointFor(point, to));
+	// The 2-D, unstacked variant of each family allows every position its other variants allow.
+	if (next.dataLabels)
+		next.dataLabels = chartLabelsWithPositions(
+			next.dataLabels,
+			chartLabelPositions({ kind: to, is3D: false }),
+		);
 	if (next.errorBars && !isXYChartKind(to)) {
 		const bars = next.errorBars.filter((bar) => bar.direction !== 'x').slice(0, 1);
 		if (bars.length) next.errorBars = bars;

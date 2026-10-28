@@ -34,11 +34,15 @@ function dataPointXml(context: ChartWriteContext, point: ChartDataPoint): string
 	);
 }
 
-/** One series; `position` stands in for a missing index or order (both are required). */
+/**
+ * One series; `position` stands in for a missing index or order (both are required), and
+ * `labelPositions` are the data label positions the enclosing group allows.
+ */
 export function seriesXml(
 	context: ChartWriteContext,
 	series: ChartSpaceSeries,
 	position: number,
+	labelPositions?: readonly string[],
 ): string {
 	return elementXml(
 		'ser',
@@ -51,7 +55,7 @@ export function seriesXml(
 			markerXml(context, series.marker) +
 			valXml('explosion', series.explosion) +
 			series.dataPoints.map((point) => dataPointXml(context, point)).join('') +
-			dataLabelsXml(context, series.dataLabels) +
+			dataLabelsXml(context, series.dataLabels, labelPositions) +
 			seriesAnalysisXml(context, series) +
 			dataSourceXml('cat', series.categories) +
 			dataSourceXml('val', series.values) +

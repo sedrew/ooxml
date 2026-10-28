@@ -1,3 +1,4 @@
+import { assertChartLabelPosition } from '../label-positions';
 import type { ChartSpace } from '../model';
 import type { ChartDataLabelOptions } from '../model-series';
 import type { ChartManualLayout } from '../manual-layout';
@@ -17,7 +18,10 @@ export interface ChartPointLabelEdit extends Omit<
 	layout?: ChartManualLayout | null;
 }
 
-/** Patch a point override, or remove it to inherit the series/group defaults. */
+/**
+ * Patch a point override, or remove it to inherit the series/group defaults. A `position` must be
+ * one the series' group allows (`label-positions.ts`).
+ */
 export function setChartPointLabel(
 	space: ChartSpace,
 	seriesIndex: number,
@@ -29,6 +33,7 @@ export function setChartPointLabel(
 	return editChartSpace(space, (draft) => {
 		const entry = chartSeriesEntryAt(draft, seriesIndex);
 		if (entry.group.kind === 'surface') throw new RangeError('Surface charts have no data labels');
+		if (edit?.position !== undefined) assertChartLabelPosition(entry.group, edit.position);
 		const series = entry.series;
 		if (!edit) {
 			if (series.dataLabels)

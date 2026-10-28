@@ -139,7 +139,8 @@ export interface ChartFormatElementView {
 /**
  * A chart type in PowerPoint's names, which decide the options a series and its labels offer:
  * `bar`, `bar3D`, `pie`, `pie3D`, `doughnut`, `ofPie`, `line`, `scatter`, `bubble` are recognised,
- * any other name gets the options every type has.
+ * any other name gets the options every type has. Label positions follow the core's table for
+ * every group element name (`chartLabelPositionsForType`).
  */
 export type ChartFormatChartType = string;
 
@@ -197,6 +198,8 @@ export interface ChartFormatLegendView {
 
 export interface ChartFormatLabelsView {
 	chartType?: ChartFormatChartType;
+	/** `c:grouping` of a bar, line or area chart: stacked bars offer fewer label positions. */
+	grouping?: string;
 	/** The options of one series' labels (each flag falling back to the chart's). */
 	seriesScoped: boolean;
 	showSeriesName?: boolean;

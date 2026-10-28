@@ -110,12 +110,23 @@ export function titleXml(context: ChartWriteContext, title: ChartTitle | undefin
 	);
 }
 
-function labelOptionsXml(context: ChartWriteContext, options: ChartDataLabelOptions): string {
+/** The label positions a writer keeps; `undefined` keeps every position. */
+type LabelPositions = readonly string[] | undefined;
+
+function labelOptionsXml(
+	context: ChartWriteContext,
+	options: ChartDataLabelOptions,
+	positions: LabelPositions,
+): string {
+	const position =
+		options.position !== undefined && (!positions || positions.includes(options.position))
+			? options.position
+			: undefined;
 	return (
 		numberFormatXml(options.numberFormat) +
 		shapePropertiesXml(context, options.spPr) +
 		textBodyXml(context, options.txPr) +
-		valXml('dLblPos', options.position) +
+		valXml('dLblPos', position) +
 		valXml('showLegendKey', options.showLegendKey) +
 		valXml('showVal', options.showValue) +
 		valXml('showCatName', options.showCategoryName) +
@@ -126,22 +137,40 @@ function labelOptionsXml(context: ChartWriteContext, options: ChartDataLabelOpti
 	);
 }
 
-function labelXml(context: ChartWriteContext, label: ChartDataLabel): string {
+/**
+ * CT_DLbl and CT_DLbls hold either `c:delete` or the label content, never both: a deleted label
+ * writes only its delete flag, while the model keeps the hidden content for a later edit. A label
+ * that is not deleted writes `c:delete val="0"` only when it has no content.
+ */
+const deleteOr = (deleted: boolean | undefined, content: string): string =>
+	deleted ? valXml('delete', true) : content || valXml('delete', deleted);
+
+function labelXml(
+	context: ChartWriteContext,
+	label: ChartDataLabel,
+	positions: LabelPositions,
+): string {
 	return elementXml(
 		'dLbl',
 		valXml('idx', label.index) +
-			valXml('delete', label.deleted) +
-			layoutXml(context, label.layout) +
-			chartTextXml(context, label.tx, false) +
-			labelOptionsXml(context, label) +
+			deleteOr(
+				label.deleted,
+				layoutXml(context, label.layout) +
+					chartTextXml(context, label.tx, false) +
+					labelOptionsXml(context, label, positions),
+			) +
 			raw(context, label.extLst),
 	);
 }
 
-/** Data labels of a group or series (`c:dLbls`). */
+/**
+ * Data labels of a group or series (`c:dLbls`). `positions` are the label positions the enclosing
+ * group allows (`chartLabelPositions`); any other position is left out.
+ */
 export function dataLabelsXml(
 	context: ChartWriteContext,
 	labels: ChartDataLabels | undefined,
+	positions?: readonly string[],
 ): string {
 	if (!labels) return '';
 	const leaderLines = labels.leaderLines
@@ -149,11 +178,13 @@ export function dataLabelsXml(
 		: '';
 	return elementXml(
 		'dLbls',
-		labels.labels.map((label) => labelXml(context, label)).join('') +
-			valXml('delete', labels.deleted) +
-			labelOptionsXml(context, labels) +
-			valXml('showLeaderLines', labels.showLeaderLines) +
-			leaderLines +
+		labels.labels.map((label) => labelXml(context, label, positions)).join('') +
+			deleteOr(
+				labels.deleted,
+				labelOptionsXml(context, labels, positions) +
+					valXml('showLeaderLines', labels.showLeaderLines) +
+					leaderLines,
+			) +
 			raw(context, labels.extLst),
 	);
 }

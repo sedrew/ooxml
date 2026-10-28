@@ -4,14 +4,17 @@
  *
  * @module chart/format-pane-options
  */
-import type { ChartFormatTarget } from 'ooxml-core/chart';
+import {
+	chartLabelPositionsForType,
+	type ChartFormatTarget,
+	type ChartLabelPosition,
+} from 'ooxml-core/chart';
 
 import { axisOptions } from './format-pane-axis';
 import { chartAnalysisSections } from './format-pane-analysis';
 import { choice, t } from './format-pane-common';
 import type { ChartFormatField, ChartFormatSection, ChartFormatText } from './format-pane-types';
 import type {
-	ChartFormatChartType,
 	ChartFormatLabelsView,
 	ChartFormatLegendView,
 	ChartFormatSeriesOptionsView,
@@ -153,34 +156,25 @@ function legendOptions(legend: ChartFormatLegendView): ChartFormatSection[] {
 	return [{ id: 'legendOptions', title: t('section.legendOptions', 'Legend Options'), fields }];
 }
 
-/** Label positions each chart family accepts (`c:dLblPos`). */
-function labelPositions(type: ChartFormatChartType | undefined): Array<[string, string, string]> {
-	if (type === 'pie' || type === 'pie3D' || type === 'ofPie') {
-		return [
-			['ctr', 'center', 'Center'],
-			['inEnd', 'insideEnd', 'Inside End'],
-			['outEnd', 'outsideEnd', 'Outside End'],
-			['bestFit', 'bestFit', 'Best Fit'],
-		];
-	}
-	if (type === 'bar') {
-		return [
-			['ctr', 'center', 'Center'],
-			['inEnd', 'insideEnd', 'Inside End'],
-			['inBase', 'insideBase', 'Inside Base'],
-			['outEnd', 'outsideEnd', 'Outside End'],
-		];
-	}
-	if (type === 'line' || type === 'scatter' || type === 'bubble') {
-		return [
-			['ctr', 'center', 'Center'],
-			['l', 'left', 'Left'],
-			['r', 'right', 'Right'],
-			['t', 'above', 'Above'],
-			['b', 'below', 'Below'],
-		];
-	}
-	return [];
+/** The pane's caption key and English fallback of each label position. */
+const LABEL_POSITION_NAMES: Readonly<Record<ChartLabelPosition, readonly [string, string]>> = {
+	ctr: ['center', 'Center'],
+	inEnd: ['insideEnd', 'Inside End'],
+	inBase: ['insideBase', 'Inside Base'],
+	outEnd: ['outsideEnd', 'Outside End'],
+	bestFit: ['bestFit', 'Best Fit'],
+	l: ['left', 'Left'],
+	r: ['right', 'Right'],
+	t: ['above', 'Above'],
+	b: ['below', 'Below'],
+};
+
+/** Label positions the chart family accepts (`c:dLblPos`), from the core's table. */
+function labelPositions(labels: ChartFormatLabelsView): Array<[string, string, string]> {
+	return chartLabelPositionsForType(labels.chartType, labels.grouping).map((position) => {
+		const [key, fallback] = LABEL_POSITION_NAMES[position];
+		return [position, key, fallback];
+	});
 }
 
 function labelOptions(labels: ChartFormatLabelsView): ChartFormatSection[] {
@@ -205,7 +199,7 @@ function labelOptions(labels: ChartFormatLabelsView): ChartFormatSection[] {
 		fields.push(check('labels.showPercent', 'labelPercentage', 'Percentage', labels.showPercent));
 	}
 	fields.push(check('labels.showLegendKey', 'labelLegendKey', 'Legend key', labels.showLegendKey));
-	const positions = labelPositions(type);
+	const positions = labelPositions(labels);
 	if (positions.length > 0) {
 		fields.push({
 			id: 'labels.position',

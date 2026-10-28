@@ -3,6 +3,7 @@ import { parseChartSpace } from '../parse-space';
 import { writeChartSpace } from '../write-space';
 import { chartDataLabelsRange, setChartDataLabelsRange } from './label-range';
 import { setChartDataLabels } from './legend-labels';
+import { setChartPointLabel } from './point-label';
 import { columnChart } from './test-support/column-chart';
 
 describe('value-from-cells labels', () => {
@@ -60,5 +61,26 @@ describe('value-from-cells labels', () => {
 		expect(shown.plotArea.groups[0]!.series[0]!.dataLabels).toEqual(
 			source.plotArea.groups[0]!.series[0]!.dataLabels,
 		);
+	});
+
+	it('writes only the delete flag of hidden labels and restores their content', () => {
+		let source = setChartDataLabels(columnChart(), { show: true, separator: '; ' });
+		source = setChartPointLabel(source, 0, 1, { showValue: true, position: 'inEnd' });
+		source = setChartPointLabel(source, 0, 2, { deleted: true, showValue: true });
+		const hidden = setChartDataLabels(source, { show: false, preserveHiddenContent: true });
+		const xml = writeChartSpace(hidden);
+		const group = xml.slice(xml.lastIndexOf('<c:dLbls>'), xml.lastIndexOf('</c:dLbls>'));
+		expect(group).toBe('<c:dLbls><c:delete val="1"/>');
+		const series = xml.slice(xml.indexOf('<c:dLbls>'), xml.indexOf('</c:dLbls>'));
+		expect(series).toMatch(/^<c:dLbls><c:dLbl><c:idx val="1"\/><c:dLblPos val="inEnd"\/>/);
+		expect(series).toContain('<c:dLbl><c:idx val="2"/><c:delete val="1"/></c:dLbl>');
+		const back = parseChartSpace(xml);
+		expect(back.issues).toEqual([]);
+		// The model still holds the hidden switches, so showing the labels brings them back.
+		expect(hidden.plotArea.groups[0]!.dataLabels).toMatchObject({ deleted: true, separator: '; ' });
+		const shown = writeChartSpace(setChartDataLabels(hidden, { show: true }));
+		const reshown = shown.slice(shown.lastIndexOf('<c:dLbls>'), shown.lastIndexOf('</c:dLbls>'));
+		expect(reshown).not.toContain('<c:delete');
+		expect(reshown).toContain('<c:separator>; </c:separator>');
 	});
 });
