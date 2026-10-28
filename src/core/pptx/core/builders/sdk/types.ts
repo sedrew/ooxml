@@ -22,10 +22,19 @@ import type { PptxThemeColorRef } from '../../types/color-ref';
 import type { StrokeDashType, ConnectorArrowType } from '../../types/common';
 import type { PptxTransitionType } from '../../types/transition';
 import type { ChartGradientInput } from './chart-gradient-input';
+import type { ChartContentInput, ChartSeriesContentInput } from './chart-content-input';
 import type { ChartAreaFormatInput } from './chart-layout-input';
 import type { ChartAxisEdit, PptxChartAxisType } from './chart-operations';
 
 export type { ChartGradientInput, ChartGradientStopInput } from './chart-gradient-input';
+export type {
+	ChartComboSeriesType,
+	ChartDataLabelsInput,
+	ChartDisplayBlanksAs,
+	ChartFontInput,
+	ChartSeriesLineInput,
+	ChartSeriesMarkerInput,
+} from './chart-content-input';
 
 // ---------------------------------------------------------------------------
 // Position & layout
@@ -221,9 +230,11 @@ export interface TableOptions extends Partial<ElementPosition> {}
 // Chart input
 // ---------------------------------------------------------------------------
 
-export interface ChartSeriesInput {
+export interface ChartSeriesInput extends ChartSeriesContentInput {
 	name: string;
-	values: number[];
+	/** One value per category; `null` is a blank point, drawn as `ChartInput.dispBlanksAs` says. */
+	values: (number | null)[];
+	/** Series colour, a hex colour (`#RRGGBB` or `RRGGBB`). */
 	color?: string;
 	/**
 	 * Gradient fill for the whole series, written as `c:ser/c:spPr/a:gradFill`.
@@ -239,7 +250,7 @@ export interface ChartSeriesInput {
 	treemapOptions?: PptxChartTreemapOptions;
 }
 
-export interface ChartInput {
+export interface ChartInput extends ChartContentInput {
 	series: ChartSeriesInput[];
 	categories: string[];
 	/** ChartEx hierarchy levels in leaf-to-root XML order. */
