@@ -10,7 +10,8 @@
  * Anything the shared core cannot hold yet returns `undefined` and the caller keeps the legacy
  * generator (`buildLegacyChartSpaceXml`): a type it does not create, a field no planner family
  * claims, an edit the shared operation rejects, a reference the edits introduced, or a part the
- * neutral parser reports content it would lose in.
+ * neutral parser reports content it would lose in. `createNeutralChartSpace` names the reason,
+ * which a chart asking for an embedded workbook reports (`chart-neutral-create-workbook.ts`).
  *
  * @module utils/chart-neutral-create
  */
@@ -89,6 +90,7 @@ const KEPT_FIELDS = [
 	'bandFmts',
 	'externalData',
 	'embeddedWorkbookData',
+	'embedWorkbook',
 	'colorPalette',
 	'themeAccentColors',
 	'colorMethod',
@@ -191,41 +193,58 @@ function upperCaseColors(chart: PptxChartData): void {
 			series.color = series.color.toUpperCase();
 }
 
+/** The neutral part of a new classic chart, or why the shared chart core cannot write it. */
+export type NeutralChartCreation = { space: ChartSpace; xml: string } | { reason: string };
+
 /**
  * The `c:chartSpace` tree of a new classic chart written through the shared chart core, or
  * `undefined` when the legacy generator must write it.
  */
 export function createChartThroughNeutral(chart: PptxChartData): XmlObject | undefined {
+	const created = createNeutralChartSpace(chart);
+	return 'xml' in created ? chartSpaceTree(created.xml) : undefined;
+}
+
+/**
+ * The neutral chart part of a new classic chart with its literal data, written and checked, or
+ * the reason the legacy generator has to write it instead.
+ */
+export function createNeutralChartSpace(chart: PptxChartData): NeutralChartCreation {
 	try {
 		return createThroughNeutral(chart);
-	} catch {
+	} catch (error) {
 		// An edit the shared operation rejects (a combination the core cannot split, a property a
 		// family does not allow) keeps the legacy generator, which writes or reports it as before.
-		return undefined;
+		const message = error instanceof Error ? error.message : String(error);
+		return { reason: `the shared chart core rejected an edit (${message})` };
 	}
 }
 
-function createThroughNeutral(chart: PptxChartData): XmlObject | undefined {
-	if (!CREATED.has(chart.chartType)) return undefined;
-	if (chart.chartType === 'stock' && ![3, 4].includes(chart.series.length)) return undefined;
+function createThroughNeutral(chart: PptxChartData): NeutralChartCreation {
+	if (!CREATED.has(chart.chartType))
+		return { reason: `the shared chart core does not create "${chart.chartType}" charts` };
+	if (chart.chartType === 'stock' && ![3, 4].includes(chart.series.length))
+		return { reason: 'a stock chart needs 3 or 4 series' };
 	const { family, tag } = resolveChartContainerType(chart.chartType);
 	const element =
 		family === 'surface' && chart.surfaceTopView === false
 			? 'surface3DChart'
 			: tag.replace(/^c:/u, '');
 	const axes = generatedChartAxes(chart, family);
-	if (!axes) return undefined;
+	if (!axes) return { reason: 'its axes cannot be written by the shared chart core' };
 	const full = structuredClone(chart);
 	upperCaseColors(full);
 	const listed = chart.axes !== undefined || axes.axes.length > 0;
 	if (listed) full.axes = structuredClone(axes.axes);
 	if (axes.elementFormats) full.elementFormats = axes.elementFormats;
 	const plan = planNeutralChartSave(baselineOf(full, listed ? axes.baseline : undefined), full);
-	if (!plan) return undefined;
+	if (!plan)
+		return { reason: 'a chart field has no shared chart edit yet (a pivot source, for example)' };
 	let space = minimalChartSpace(full, family, element, axes);
 	for (const edit of plan.edits) space = edit(space);
-	if (referencesData(space)) return undefined;
+	if (referencesData(space)) return { reason: 'an edit introduced a cell reference' };
 	const xml = writeChartSpace(space);
-	if (chartIssuesLostOnWrite(parseChartSpace(xml).issues).length > 0) return undefined;
-	return chartSpaceTree(xml);
+	if (chartIssuesLostOnWrite(parseChartSpace(xml).issues).length > 0)
+		return { reason: 'the written chart part would lose content' };
+	return { space, xml };
 }
