@@ -195,6 +195,30 @@ function mapTextStyleInput(opts?: Partial<TextStyleInput>): Partial<TextStyle> {
 	return ts;
 }
 
+/**
+ * Fold the run style every input segment shares into the element style. The
+ * save path writes runs whose styles all match from the element `textStyle`,
+ * so a style held only on the segments (one bold segment, say) was dropped.
+ */
+function withSharedSegmentStyle(
+	base: Partial<TextStyle>,
+	input: string | TextSegmentInput[],
+): Partial<TextStyle> {
+	if (typeof input === 'string' || input.length === 0) {
+		return base;
+	}
+	const styles = input.map((segment) => mapTextStyleInput(segment.style));
+	const [first, ...rest] = styles;
+	const shared: Partial<TextStyle> = {};
+	for (const key of Object.keys(first) as Array<keyof TextStyle>) {
+		const value = first[key];
+		if (rest.every((style) => JSON.stringify(style[key]) === JSON.stringify(value))) {
+			(shared as Record<string, unknown>)[key] = value;
+		}
+	}
+	return { ...base, ...shared };
+}
+
 function buildTextSegments(
 	input: string | TextSegmentInput[],
 	baseStyle?: Partial<TextStyleInput>,
@@ -291,7 +315,7 @@ export function createTextElement(
 		rotation: options?.rotation,
 		opacity: options?.opacity,
 		text: plainText,
-		textStyle: mapTextStyleInput(textStyleBase) as TextStyle,
+		textStyle: withSharedSegmentStyle(mapTextStyleInput(textStyleBase), text) as TextStyle,
 		textSegments: buildTextSegments(text, textStyleBase),
 		shapeStyle: buildShapeStyle({
 			fill: options?.fill,
