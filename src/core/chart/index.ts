@@ -45,6 +45,7 @@ export * from './data-cache';
 export { parseChartSpace } from './parse-space';
 export { readDisplayNaAsBlank } from './parse-chrome';
 export { writeChartSpace, type WriteChartSpaceOptions } from './write-space';
+export { chartTextBodyFromXml } from './write-shape';
 export { withUnmodelledChartChildren } from './keep-unmodelled';
 export { chartIssuesLostOnWrite, patchChartFormulas } from './keep-source';
 export * from './ex/index';

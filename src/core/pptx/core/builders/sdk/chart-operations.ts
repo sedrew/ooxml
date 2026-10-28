@@ -382,9 +382,15 @@ export interface ChartAxisEdit {
  * `c:tickLblPos`, `c:delete` via `visible`).
  *
  * Finds the first axis of `axisType` in `chartData.axes`, creating an entry
- * if none exists. Note that newly created axes only serialize for charts that
- * already contain a matching axis in the source XML (the save pipeline links
- * edits by the parsed axis id), which is the normal case for loaded charts.
+ * (with no `axisId`) if none exists. A loaded chart links the entry to its
+ * axis by the parsed axis id. A new chart's part is generated with fixed axis
+ * ids, and an entry without one is matched to the generated axis of its type
+ * (the first `catAx`, `valAx`, `dateAx` or `serAx`; for scatter and bubble
+ * charts the first and second `valAx`), so its edits are written on the first
+ * save. The title and number format need the shared chart core's writer
+ * (`createChartThroughNeutral`); a new chart it cannot write falls back to the
+ * legacy generator, which drops them. An entry the chart type has no axis for
+ * (a pie chart's) is not written.
  *
  * @example
  * ```ts
