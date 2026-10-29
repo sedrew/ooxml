@@ -747,7 +747,9 @@ export interface PptxChartSeries {
 	/**
 	 * Series line width in points (`c:ser/c:spPr/a:ln/@w`, EMU / 12700).
 	 * `undefined` when the series authors none; the renderer then keeps its
-	 * own default width.
+	 * own default width. `0` is written as `w="0"`, the thinnest line Office
+	 * draws, and reads back as `undefined` (the loader treats a zero width as
+	 * no width of its own).
 	 */
 	lineWidth?: number;
 	/**
