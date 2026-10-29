@@ -34,6 +34,38 @@ describe.each(PATHS)('new chart defaults through %s', (path) => {
 		expect((await pie.save()).xml).not.toMatch(/<c:(gapWidth|holeSize)/u);
 	});
 
+	it('overlaps stacked bars fully unless the input sets an overlap', async () => {
+		for (const grouping of ['stacked', 'percentStacked'] as const) {
+			const { element, save } = await newChartDeck('bar', { grouping }, path);
+			expect(element.chartData!.barOverlap).toBeUndefined();
+			const { xml, chart } = await save();
+			expect(xml).toContain('<c:overlap val="100"></c:overlap>');
+			expect(chart.barOverlap).toBe(100);
+		}
+	});
+
+	it('writes a straight line unless the series asks for smoothing', async () => {
+		const { element, save } = await newChartDeck('line', {}, path);
+		element.chartData!.series[1]!.smooth = true;
+		const { xml, chart } = await save();
+		expect(xml.match(/<c:smooth val="0"><\/c:smooth>/gu)).toHaveLength(2);
+		expect(chart.series.map((series) => series.smooth)).toStrictEqual([false, true, false]);
+	});
+
+	it('writes scatter smoothing as the scatter style draws it', async () => {
+		const straight = await (await newChartDeck('scatter', {}, path)).save();
+		expect(straight.chart.series.map((series) => series.smooth)).toStrictEqual([
+			false,
+			false,
+			false,
+		]);
+		const curved = await newChartDeck('scatter', {}, path);
+		curved.element.chartData!.scatterStyle = 'smoothMarker';
+		curved.element.chartData!.series[0]!.smooth = false;
+		const saved = await curved.save();
+		expect(saved.chart.series.map((series) => series.smooth)).toStrictEqual([false, true, true]);
+	});
+
 	it('writes a line or area chart asked for clustered as standard', async () => {
 		for (const type of ['line', 'area'] as const) {
 			const { save } = await newChartDeck(type, { grouping: 'clustered' }, path);
@@ -46,6 +78,14 @@ describe.each(PATHS)('new chart defaults through %s', (path) => {
 });
 
 describe('new chart group option boundaries', () => {
+	it('keeps an explicit overlap on stacked bars, zero included', async () => {
+		const { xml, chart } = await (
+			await newChartDeck('bar', { grouping: 'stacked', overlap: 0 })
+		).save();
+		expect(xml).toContain('<c:overlap val="0"></c:overlap>');
+		expect(chart.barOverlap).toBe(0);
+	});
+
 	it('writes and reloads the bounds of each range', async () => {
 		const bar = await newChartDeck('bar', { gapWidth: 0, overlap: -100 });
 		const low = await bar.save();

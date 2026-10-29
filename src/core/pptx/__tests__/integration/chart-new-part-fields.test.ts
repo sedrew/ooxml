@@ -193,6 +193,21 @@ const CASES: FieldCase[] = [
 		],
 		want: [true, false],
 	},
+	{
+		name: 'gridline and axis formats on a chart with no axis entries name its axes in order',
+		edit: (element) => {
+			element.chartData = withChartElementFormat(
+				element.chartData!,
+				{ kind: 'axis', axisIndex: 1 },
+				{ line: { kind: 'solid', color: '#0000FF', width: 1 } },
+			);
+		},
+		read: (_, xml) => [
+			firstElement(xml, 'c:valAx').includes('0000FF'),
+			firstElement(xml, 'c:catAx').includes('0000FF'),
+		],
+		want: [true, false],
+	},
 	// Chrome and blanks.
 	{
 		name: 'blanks drawn as zero, left out of the cache',
