@@ -208,6 +208,67 @@ const CASES: FieldCase[] = [
 		],
 		want: [true, false],
 	},
+	{
+		name: 'hidden axis and major gridlines',
+		edit: (element) => {
+			setChartAxis(element, 'catAx', { visible: false });
+			setChartAxis(element, 'valAx', { majorGridlines: true });
+		},
+		xml: ['<c:delete val="1"></c:delete>', '<c:majorGridlines>'],
+		read: (chart) => [
+			chart.axes?.find((axis) => axis.axisType === 'catAx')?.deleted,
+			valueAxis(chart)?.majorGridlines,
+		],
+		want: [true, true],
+	},
+	{
+		name: 'legend at the bottom, the title text escaped',
+		edit: (_, data) => {
+			data.title = 'Sales & <costs> "Q4"';
+			data.style!.legendPosition = 'b';
+		},
+		xml: ['<c:legendPos val="b"></c:legendPos>', '<a:t>Sales &amp; &lt;costs&gt;'],
+		read: (chart) => [chart.title, chart.style?.legendPosition],
+		want: ['Sales & <costs> "Q4"', 'b'],
+	},
+	{
+		name: 'trendline, error bars, marker and a point fill',
+		type: 'line',
+		edit: (_, data) => {
+			Object.assign(data.series[0]!, {
+				trendlines: [{ trendlineType: 'linear', displayEq: true }],
+				errBars: [{ direction: 'y', barType: 'both', valType: 'fixedVal', val: 1.5 }],
+				marker: { symbol: 'diamond', size: 9 },
+			});
+			data.series[1]!.dataPoints = [{ idx: 2, spPr: { fillColor: '#00B050' } }];
+		},
+		read: (chart) => [
+			chart.series[0]!.trendlines?.[0]?.trendlineType,
+			chart.series[0]!.trendlines?.[0]?.displayEq,
+			chart.series[0]!.errBars?.[0]?.val,
+			chart.series[0]!.marker?.symbol,
+			chart.series[0]!.marker?.size,
+			chart.series[1]!.dataPoints?.find((point) => point.idx === 2)?.spPr?.fillColor,
+		],
+		want: ['linear', true, 1.5, 'diamond', 9, '#00B050'],
+	},
+	{
+		name: 'data table, up-down bars and protection',
+		type: 'line',
+		edit: (_, data) => {
+			data.dataTable = { showHorzBorder: true, showKeys: false };
+			data.upDownBars = { gapWidth: 80 };
+			data.protection = { chartObject: true };
+		},
+		xml: ['<c:dTable>', '<c:upDownBars><c:gapWidth val="80"></c:gapWidth>', '<c:protection>'],
+		read: (chart) => [
+			chart.dataTable?.showHorzBorder,
+			chart.dataTable?.showKeys,
+			chart.upDownBars?.gapWidth,
+			chart.protection?.chartObject,
+		],
+		want: [true, false, 80, true],
+	},
 	// Chrome and blanks.
 	{
 		name: 'blanks drawn as zero, left out of the cache',
