@@ -16,6 +16,8 @@ import {
 } from './element-paragraph-geometry';
 import { preserveParagraphScopedState } from './paragraph-scoped-segment-state';
 import { PptxHandlerRuntime as PptxHandlerRuntimeBase } from './PptxHandlerRuntimeSaveEffectsWriter';
+import { withRunSlideJumpTarget, withSegmentSlideJumpTargets } from './run-slide-jump-targets';
+import type { SlideTargetAt } from './run-slide-jump-targets';
 import { buildParagraphPropertiesXml } from './PptxHandlerRuntimeSaveParagraphHelpers';
 
 export class PptxHandlerRuntime extends PptxHandlerRuntimeBase {
@@ -33,6 +35,7 @@ export class PptxHandlerRuntime extends PptxHandlerRuntimeBase {
 		el: PptxElementWithText,
 		resolveHyperlinkRelationshipId: (target: string) => string | undefined,
 		getSlideRelationshipMap: () => Map<string, string>,
+		slideTargetAt?: SlideTargetAt,
 	): void {
 		const hasEditableTextContent =
 			typeof el.text === 'string' || (el.textSegments?.length ?? 0) > 0;
@@ -227,10 +230,15 @@ export class PptxHandlerRuntime extends PptxHandlerRuntimeBase {
 		}
 
 		txBody['a:bodyPr'] = bodyPr;
+		// A run slide jump made in code names its slide by index only; point it
+		// at the slide part so the run writer adds the relationship.
 		txBody['a:p'] = this.createParagraphsFromTextContent(
 			textValueForSave,
-			this.routeElementParagraphGeometry(txBody, el.textStyle),
-			textSegmentsForSave,
+			withRunSlideJumpTarget(
+				this.routeElementParagraphGeometry(txBody, el.textStyle),
+				slideTargetAt,
+			),
+			withSegmentSlideJumpTargets(textSegmentsForSave, slideTargetAt),
 			resolveHyperlinkRelationshipId,
 		);
 	}

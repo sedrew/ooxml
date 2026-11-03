@@ -264,6 +264,7 @@ export type {
 	PresentationThemeInput,
 	ShapeDefaultsInput,
 	TextBodyInput,
+	LinkInput,
 } from './types';
 
 export { importSlidePackage } from './import-slide-package';

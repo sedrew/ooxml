@@ -22,11 +22,13 @@ import type {
 	GroupPptxElement,
 	PptxElement,
 } from '../../types/elements';
+import type { PptxAction } from '../../types/actions';
 import type { ShapeStyle } from '../../types/shape-style';
 import type { PptxTableData, PptxTableRow, PptxTableCell } from '../../types/table';
 import type { TextStyle, TextSegment } from '../../types/text';
 import { chartSeriesGradientFromInput } from './chart-gradient-input';
 import { applyChartInputLayout } from './chart-layout-operations';
+import { mapLinkToAction, mapLinkToRunStyle } from './link-input';
 import { elementStyleForSegments, mapTextBodyInput } from './text-body-input';
 import {
 	buildShapeStyle,
@@ -49,6 +51,7 @@ import type {
 	TextStyleInput,
 	ShapeDefaultsInput,
 	FillInput,
+	LinkInput,
 } from './types';
 
 // ---------------------------------------------------------------------------
@@ -135,6 +138,9 @@ function mapTextStyleInput(opts?: Partial<TextStyleInput>): Partial<TextStyle> {
 		// `a:rPr/@spc` is in hundredths of a point; SDK lengths are px.
 		ts.characterSpacing = Math.round(opts.characterSpacing * 75);
 	}
+	if (opts.link !== undefined) {
+		Object.assign(ts, mapLinkToRunStyle(opts.link));
+	}
 	return ts;
 }
 
@@ -162,6 +168,12 @@ function buildTextSegments(
 		text: seg.text,
 		style: { ...base, ...mapTextStyleInput(seg.style) } as TextStyle,
 	}));
+}
+
+/** `{ actionClick }` for an element link, or nothing. */
+function withAction(link: LinkInput | undefined): { actionClick?: PptxAction } {
+	const actionClick = mapLinkToAction(link);
+	return actionClick ? { actionClick } : {};
 }
 
 /** The text of a shape's options: plain or rich, with the text body options. */
@@ -256,6 +268,7 @@ export function createTextElement(
 		} as TextStyle,
 		textSegments,
 		shapeStyle: buildShapeStyle(effectInputs(options, options?.fill)),
+		...withAction(options?.link),
 	};
 }
 
@@ -296,6 +309,7 @@ export function createShapeElement(
 		shapeStyle: buildShapeStyle(
 			effectInputs(options, options?.fill ?? defaults?.fill ?? DEFAULT_SHAPE_FILL),
 		),
+		...withAction(options?.link),
 	};
 	applyShapeText(el, options);
 	return el;
@@ -379,6 +393,7 @@ export function createImageElement(source: string, options?: ImageOptions): Imag
 		cropTop: options?.cropTop,
 		cropRight: options?.cropRight,
 		cropBottom: options?.cropBottom,
+		...withAction(options?.link),
 	};
 }
 
@@ -628,6 +643,7 @@ export function createFreeformElement(pathData: string, options?: ShapeOptions):
 			...effectInputs(options, options?.fill ?? { type: 'none' }),
 			stroke: options?.stroke ?? { color: '#000000', width: 2 },
 		}),
+		...withAction(options?.link),
 	};
 	applyShapeText(el, options);
 	return el;
