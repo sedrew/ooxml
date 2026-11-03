@@ -52,6 +52,10 @@ export interface ElementPosition {
 	width: number;
 	height: number;
 	rotation?: number;
+	/** Mirror left to right (`a:xfrm/@flipH`). */
+	flipHorizontal?: boolean;
+	/** Mirror top to bottom (`a:xfrm/@flipV`); not the same as a 180° rotation. */
+	flipVertical?: boolean;
 }
 
 /** Text-capable ST_PlaceholderType values (ECMA-376 19.7.10). */
