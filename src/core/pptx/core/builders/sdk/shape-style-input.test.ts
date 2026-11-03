@@ -9,7 +9,7 @@ import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 
 import type { PptxElement } from '../../types/elements';
-import { createConnectorElement, createShapeElement } from './ElementFactory';
+import { createConnectorElement, createShapeElement, createTextElement } from './ElementFactory';
 import { PresentationBuilder } from './PresentationBuilder';
 import { ShapeBuilder } from './ShapeBuilder';
 import type { ShapeOptions } from './types';
@@ -84,6 +84,11 @@ describe('stroke input', () => {
 		expect(children).toEqual(['a:solidFill', 'a:srgbClr', 'a:round', 'a:headEnd', 'a:tailEnd']);
 		expect(line).toContain('<a:headEnd type="triangle" w="lg"/>');
 		expect(line).toContain('<a:tailEnd type="oval" len="sm"/>');
+	});
+
+	it('writes an explicit empty outline for a transparent stroke', async () => {
+		const xml = await shapeXml({ stroke: { color: 'transparent' } });
+		expect(lineXml(xml)).toBe('<a:ln><a:noFill/></a:ln>');
 	});
 
 	it('takes connector ends from the stroke when no arrow option is given', async () => {
@@ -194,6 +199,24 @@ describe('effect input', () => {
 		expect(reflection).toContain('dir="5400000"');
 		expect(reflection).toContain('sy="-100000"');
 		expect(reflection).toContain('algn="bl"');
+	});
+
+	it('writes the effects of a text box', async () => {
+		const xml = await savedSlideXml([
+			createTextElement('Glow', {
+				x: 10,
+				y: 10,
+				width: 100,
+				height: 40,
+				glow: { color: '#00B0F0', radius: 4 },
+				softEdge: 2,
+				reflection: { distance: 1, endPosition: 1 },
+			}),
+		]);
+		const effects = /<a:effectLst>([\s\S]*?)<\/a:effectLst>/u.exec(xml)?.[1] ?? '';
+		expect(effects).toContain('<a:glow rad="38100">');
+		expect(effects).toContain('<a:softEdge rad="19050"/>');
+		expect(effects).toMatch(/<a:reflection\b[^>]*\bendPos="100000"[^>]*\bdist="9525"/u);
 	});
 
 	it('accepts the effects through the fluent shape builder', () => {
