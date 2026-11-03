@@ -162,7 +162,11 @@ function applySeriesPaint(element: ChartPptxElement, input: ChartInput): void {
 			);
 		}
 		const own = seriesInput.pointColors?.map((color) =>
-			color === null ? undefined : chartColorInput(color, 'Point colour'),
+			color === null
+				? undefined
+				: color.trim() === 'none'
+					? 'none'
+					: chartColorInput(color, 'Point colour'),
 		);
 		const varied = VARIED.has(drawnSeriesType(data, series));
 		const points = series.values.map(
