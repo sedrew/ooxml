@@ -28,6 +28,7 @@ import {
 import { ensureXmlChild } from '../../utils/xml-access';
 import type { PptxSaveState, IPptxSlideRelationshipRegistry } from '../builders';
 import type { GroupChildSpaceOwner } from './group-xfrm-preservation';
+import { pictureEffectsForSave } from './picture-opacity-effects';
 import { withSegmentSlideJumpTargets } from './run-slide-jump-targets';
 import { PptxHandlerRuntime as PptxHandlerRuntimeBase } from './PptxHandlerRuntimeSaveTextWriter';
 import { shouldWritePictureGeometry } from './save-picture-geometry-gate';
@@ -153,7 +154,7 @@ export class PptxHandlerRuntime extends PptxHandlerRuntimeBase {
 			(shape['p:blipFill'] as XmlObject | undefined) ||
 			((shape['p:spPr'] as XmlObject | undefined)?.['a:blipFill'] as XmlObject | undefined);
 		this.applyImageCropToBlipFill(pictureBlipFill, el);
-		this.applyImageEffectsToBlip(pictureBlipFill, el.imageEffects);
+		this.applyImageEffectsToBlip(pictureBlipFill, pictureEffectsForSave(el));
 		const cNvPrNode = (shape?.['p:nvPicPr'] as XmlObject | undefined)?.['p:cNvPr'] as
 			| XmlObject
 			| undefined;

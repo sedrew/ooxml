@@ -286,7 +286,12 @@ export interface ImageOptions extends Partial<ElementPosition> {
 	cropTop?: number;
 	cropRight?: number;
 	cropBottom?: number;
+	/** Opacity 0–1, saved as the picture's transparency (`a:blip/a:alphaModFix`). */
 	opacity?: number;
+	/** Brightness change in percent, -100…100 (`a:blip/a:lum/@bright`). */
+	brightness?: number;
+	/** Contrast change in percent, -100…100 (`a:blip/a:lum/@contrast`). */
+	contrast?: number;
 	/** What clicking the picture does (`p:cNvPr/a:hlinkClick`). */
 	link?: LinkInput;
 }

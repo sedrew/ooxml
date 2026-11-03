@@ -178,6 +178,26 @@ function buildTextSegments(
 	}));
 }
 
+/**
+ * `{ imageEffects: { lum } }` for a picture's brightness / contrast, or
+ * nothing. `a:lum` is what PowerPoint reads; the model's top-level
+ * `brightness` / `contrast` are the legacy `a:blip` attributes it ignores.
+ */
+function pictureLum(options: ImageOptions | undefined): Pick<ImagePptxElement, 'imageEffects'> {
+	const { brightness, contrast } = options ?? {};
+	if (brightness === undefined && contrast === undefined) {
+		return {};
+	}
+	return {
+		imageEffects: {
+			lum: {
+				...(brightness !== undefined ? { bright: brightness } : {}),
+				...(contrast !== undefined ? { contrast } : {}),
+			},
+		},
+	};
+}
+
 /** `{ actionClick }` for an element link, or nothing. */
 function withAction(link: LinkInput | undefined): { actionClick?: PptxAction } {
 	const actionClick = mapLinkToAction(link);
@@ -401,6 +421,7 @@ export function createImageElement(source: string, options?: ImageOptions): Imag
 		cropTop: options?.cropTop,
 		cropRight: options?.cropRight,
 		cropBottom: options?.cropBottom,
+		...pictureLum(options),
 		...withAction(options?.link),
 	};
 }
