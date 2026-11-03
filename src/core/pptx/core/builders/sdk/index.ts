@@ -265,6 +265,7 @@ export type {
 	ShapeDefaultsInput,
 	TextBodyInput,
 	LinkInput,
+	CustomPathInput,
 } from './types';
 
 export { importSlidePackage } from './import-slide-package';

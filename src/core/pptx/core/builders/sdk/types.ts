@@ -20,6 +20,7 @@ import type {
 } from '../../types/chart';
 import type { PptxThemeColorRef } from '../../types/color-ref';
 import type { StrokeDashType, ConnectorArrowType } from '../../types/common';
+import type { CustomGeometrySegment } from '../../types/geometry';
 import type { PptxTransitionType } from '../../types/transition';
 import type { ChartGradientInput } from './chart-gradient-input';
 import type { ChartAreaFormatInput } from './chart-layout-input';
@@ -259,6 +260,22 @@ export interface TextOptions extends Partial<ElementPosition>, TextBodyInput {
 // Shape input
 // ---------------------------------------------------------------------------
 
+/**
+ * One `a:path` of a custom geometry. Its `width` × `height` box is stretched
+ * over the shape (`a:path/@w`, `@h`); give `d` (SVG path data: any command,
+ * absolute or relative, arcs written as cubic Béziers) or `segments`.
+ */
+export interface CustomPathInput {
+	d?: string;
+	segments?: CustomGeometrySegment[];
+	width: number;
+	height: number;
+	/** How the path is filled (`a:path/@fill`); `'none'` for an outline-only path. */
+	fill?: 'norm' | 'lighten' | 'lightenLess' | 'darken' | 'darkenLess' | 'none';
+	/** Whether the path is stroked (`a:path/@stroke`); default yes. */
+	stroke?: boolean;
+}
+
 export interface ShapeOptions extends Partial<ElementPosition>, TextBodyInput {
 	fill?: FillInput;
 	stroke?: StrokeInput;
@@ -278,6 +295,11 @@ export interface ShapeOptions extends Partial<ElementPosition>, TextBodyInput {
 	opacity?: number;
 	/** What clicking the shape does (`p:cNvPr/a:hlinkClick`). */
 	link?: LinkInput;
+	/**
+	 * A custom geometry (`a:custGeom`) instead of the preset: one `a:path` per
+	 * entry. The shape type argument is then ignored.
+	 */
+	paths?: CustomPathInput[];
 }
 
 // ---------------------------------------------------------------------------

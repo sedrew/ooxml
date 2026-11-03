@@ -33,6 +33,7 @@ import type {
 import type { TextStyle, TextSegment } from '../../types/text';
 import { chartSeriesGradientFromInput } from './chart-gradient-input';
 import { applyChartInputLayout } from './chart-layout-operations';
+import { customGeometryFromInput } from './custom-path-input';
 import { mapLinkToAction, mapLinkToRunStyle } from './link-input';
 import { tableCellRunsFromSegments } from './table-cell-runs-input';
 import { placeTableCells } from './table-merge-input';
@@ -352,6 +353,9 @@ export function createShapeElement(
 		),
 		...withAction(options?.link),
 	};
+	if (options?.paths && options.paths.length > 0) {
+		Object.assign(el, customGeometryFromInput(options.paths, p.width, p.height));
+	}
 	applyShapeText(el, options);
 	return el;
 }
