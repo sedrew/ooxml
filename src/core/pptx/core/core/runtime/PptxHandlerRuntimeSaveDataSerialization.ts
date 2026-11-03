@@ -140,6 +140,7 @@ import {
 } from './table-style-change-cell-clear';
 import { recordTableParagraphOrder } from './table-paragraph-save-order';
 import { rebuildTableXmlFromData } from './table-structural-ops';
+import { deterministicColumnId } from './table-xml-rebuild';
 import { writeTablePropertiesOwnFillAndEffects } from './table-tblpr-save';
 
 /**
@@ -150,6 +151,13 @@ import { writeTablePropertiesOwnFillAndEffects } from './table-tblpr-save';
 const CHART_DATA_DISPLAY_OPTIONS_EXT_URI = '{56B9EC1D-385E-4148-901F-78D8002777C0}';
 
 export class PptxHandlerRuntime extends PptxHandlerRuntimeBase {
+	/**
+	 * `PptxHandlerSaveOptions.fixedDate` of the save in progress: set, the save
+	 * mints reproducible ids (new table columns' `a16:colId`) instead of
+	 * random ones.
+	 */
+	protected saveFixedDate: Date | undefined;
+
 	/** Forward declaration: the chart parsing mixin supplies the saved-part projection. */
 	protected refreshClassicChartFromPart(
 		_xml: string,
@@ -215,6 +223,7 @@ export class PptxHandlerRuntime extends PptxHandlerRuntimeBase {
 					tableData,
 					PptxHandlerRuntime.EMU_PER_PX,
 					this.ensureArray.bind(this),
+					this.saveFixedDate ? deterministicColumnId : undefined,
 				);
 
 				// After rebuilding, apply text and style to all cells
