@@ -8,6 +8,7 @@
  * @module sdk/ElementFactory
  */
 
+import { TRANSPARENT_PNG_DATA_URL } from '../../core/runtime/picture-svg-blip';
 import { DEFAULT_POWERPOINT_TABLE_STYLE_ID } from '../../core/runtime/table-style-defaults';
 import { svgToCustomGeometryPaths } from '../../geometry/custom-geometry';
 import type { PptxChartData, PptxChartSeries, PptxChartType } from '../../types/chart';
@@ -425,6 +426,16 @@ export function createConnectorElement(options?: ConnectorOptions): ConnectorPpt
  */
 export function createImageElement(source: string, options?: ImageOptions): ImagePptxElement {
 	const p = pos('image', options);
+	if (/^data:image\/svg\+xml[;,]/iu.test(source)) {
+		// The Office form of an SVG picture: a raster in the blip, the SVG in its
+		// `asvg:svgBlip` extension (written on save). Renderers prefer `svgData`.
+		const svgPicture = createImageElement(options?.svgFallback ?? TRANSPARENT_PNG_DATA_URL, {
+			...options,
+			svgFallback: undefined,
+		});
+		svgPicture.svgData = source;
+		return svgPicture;
+	}
 	const isDataUrl = source.startsWith('data:');
 	return {
 		type: 'image',

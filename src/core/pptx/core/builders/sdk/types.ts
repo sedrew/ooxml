@@ -320,6 +320,12 @@ export interface ImageOptions extends Partial<ElementPosition> {
 	contrast?: number;
 	/** What clicking the picture does (`p:cNvPr/a:hlinkClick`). */
 	link?: LinkInput;
+	/**
+	 * For an SVG source: the raster (data URL) that older readers show. The
+	 * SVG is saved as the blip's `asvg:svgBlip` extension; without a fallback
+	 * the raster is a 1×1 transparent PNG.
+	 */
+	svgFallback?: string;
 }
 
 // ---------------------------------------------------------------------------
