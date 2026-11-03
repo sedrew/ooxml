@@ -313,8 +313,20 @@ export interface TableRowInput {
 }
 
 export interface TableCellInput {
-	text: string;
+	/** Plain text of the cell; may be left out when {@link runs} gives the text. */
+	text?: string;
+	/**
+	 * Cell text style. Its `fontSize` is in POINTS (cells always took points),
+	 * unlike every other SDK text input, which takes px; inside {@link runs}
+	 * `fontSize` is px as in `addText`.
+	 */
 	style?: Partial<TextStyleInput>;
+	/**
+	 * Rich text written as given: one `a:r` per segment, each with its own
+	 * style on top of {@link style} (font, size in px, strike, spacing, link
+	 * or slide jump); a `\n` in a segment's text starts a new paragraph.
+	 */
+	runs?: TextSegmentInput[];
 	fill?: FillInput;
 	gridSpan?: number;
 	rowSpan?: number;
