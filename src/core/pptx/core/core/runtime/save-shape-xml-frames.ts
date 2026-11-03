@@ -9,6 +9,23 @@ const CHART_NS_C = 'http://schemas.openxmlformats.org/drawingml/2006/chart';
 const CHART_NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
 /**
+ * The grid of a new table: its column fractions of the frame's width. The
+ * table rebuild that follows sizes the columns from this grid's total, which
+ * otherwise falls back to a fixed 9 144 000 EMU (10 in) whatever the frame's
+ * width is.
+ */
+function tableGridXml(el: TablePptxElement, widthEmu: number): XmlObject {
+	const fractions = el.tableData?.columnWidths ?? [];
+	if (fractions.length === 0) {
+		return {};
+	}
+	const cols = fractions.map((fraction) => ({
+		'@_w': String(Math.max(0, Math.round(fraction * widthEmu))),
+	}));
+	return { 'a:gridCol': cols.length === 1 ? cols[0] : cols };
+}
+
+/**
  * Build a `p:graphicFrame` XML skeleton for an SDK-created table.
  *
  * Tables round-trip as `<p:graphicFrame>/<a:graphic>/<a:graphicData
@@ -59,7 +76,7 @@ export function buildTableGraphicFrameXml(el: TablePptxElement, emuPerPx: number
 				'@_uri': 'http://schemas.openxmlformats.org/drawingml/2006/table',
 				'a:tbl': {
 					'a:tblPr': tblPr,
-					'a:tblGrid': {},
+					'a:tblGrid': tableGridXml(el, Number(extCx)),
 				},
 			},
 		},
