@@ -1,0 +1,102 @@
+# Coverage configuration for ooxml-core (src/core). Paths are relative to `root`.
+
+[project]
+name = "ooxml-core"
+root = "../../src/core"
+include = ["**/*.ts"]
+exclude = [
+	"**/*.test.ts",
+	"**/*.d.ts",
+	"**/__tests__/**",
+	"**/__fixtures__/**",
+	"**/__snapshots__/**",
+	"**/test-support/**",
+	"**/node_modules/**",
+	"**/dist/**",
+	"scripts/**",
+]
+# Also count identifiers (`numFmtId = ...`), for libraries that name XML items in code.
+identifiers = false
+
+# Which files read documents and which write them. A file matching neither only yields "seen".
+[roles]
+read = [
+	"**/parse*",
+	"**/*-parse*",
+	"**/*parser*",
+	"**/read/**",
+	"**/read-*",
+	"**/*-read*",
+	"**/*reader*",
+	"**/load/**",
+	"**/load-*",
+	"**/*-load*",
+	"**/*loader*",
+]
+write = [
+	"**/write/**",
+	"**/write*",
+	"**/*-write*",
+	"**/*writer*",
+	"**/save*",
+	"**/*-save*",
+	"**/*serial*",
+	"**/*-xml.ts",
+	"**/*builder*",
+]
+
+# Files through which the public API builds new content (not only loads and saves it).
+create = [
+	"**/builders/**",
+	"**/new-*",
+	"**/*-new-*",
+	"**/create*",
+	"**/*-create*",
+	"**/*-input*",
+]
+
+# Elements kept verbatim on load and save without being modelled, as "prefix:name".
+[kept]
+elements = []
+
+# The first area whose `uri` fragment occurs in a namespace URI owns it. A bare name
+# (`numDim`, no prefix) only counts inside the area's `paths`; a prefixed one counts anywhere.
+[[area]]
+name = "Диаграммы"
+uri = ["chart"]
+paths = ["chart/**", "**/chart*", "**/*-chart*"]
+
+[[area]]
+name = "WordprocessingML"
+uri = ["wordprocessing", "/word/", "/word"]
+paths = ["docx/**"]
+
+[[area]]
+name = "SpreadsheetML"
+uri = ["spreadsheet", "/excel/", "/excel"]
+paths = ["xlsx/**"]
+
+[[area]]
+name = "PresentationML"
+uri = ["presentationml", "/powerpoint/", "/powerpoint"]
+paths = ["pptx/**"]
+
+[[area]]
+name = "SmartArt"
+uri = ["diagram"]
+paths = ["diagram/**"]
+
+[[area]]
+name = "Формулы"
+uri = ["officeDocument/2006/math"]
+paths = ["math/**"]
+
+[[area]]
+name = "DrawingML"
+uri = ["drawing", "/office/thememl", "svg"]
+paths = ["drawingml/**"]
+
+[[area]]
+name = "VML"
+uri = ["urn:schemas-microsoft-com"]
+paths = ["docx/**", "xlsx/**", "pptx/**"]

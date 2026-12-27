@@ -1,0 +1,18 @@
+[project]
+name = "spec-coverage"
+version = "0.1.0"
+description = "Measures how much of the OOXML schemas a library mentions in its source"
+requires-python = ">=3.11"
+dependencies = [
+	"tree-sitter>=0.25,<0.26",
+	"tree-sitter-typescript>=0.23",
+	"tree-sitter-python>=0.23",
+	"tree-sitter-rust>=0.23",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

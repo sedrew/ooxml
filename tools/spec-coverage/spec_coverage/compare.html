@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сравнение покрытия OOXML</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* One column, same family as the coverage report: the verdict and the two totals, how the two sets
+   overlap, each metric as a pair of bars, the area x Office matrix tinted by who leads, the elements. */
+:root {
+	--bg: #f3f5f7; --surface: #ffffff; --sunken: #e9edf1; --line: #d5dbe2;
+	--fg: #16202b; --muted: #5b6875; --accent: #1f5fbf;
+	--a: #c2671b; --b: #0f7f78; --both: #7b8aa3; --none: #dfe4ea;
+	--display: 'Manrope', 'Inter', system-ui, sans-serif;
+	--text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #10151b; --surface: #182029; --sunken: #121920; --line: #2b3643;
+		--fg: #e6ecf2; --muted: #93a1b0; --accent: #7fb0f5;
+		--a: #e5944a; --b: #2fb3a8; --both: #8494ad; --none: #2a3440;
+		color-scheme: dark;
+	}
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 15px/1.5 var(--text); padding: 28px 16px 56px; }
+.page { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px; }
+h1, h2 { font-family: var(--display); margin: 0; text-wrap: balance; }
+h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+p { margin: 0; }
+.mono, code { font-family: var(--mono); font-size: 0.87em; }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+.ca { color: var(--a); } .cb { color: var(--b); }
+.eyebrow { font-size: 13px; color: var(--muted); }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
+.tabs button {
+	font: 600 14px var(--text); color: var(--muted); background: none; border: 0; cursor: pointer;
+	padding: 9px 14px; border-bottom: 3px solid transparent; margin-bottom: -1px;
+}
+.tabs button b { font: 700 13px var(--display); margin-left: 6px; font-variant-numeric: tabular-nums; }
+.tabs button:hover { color: var(--fg); }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.verdict { font: 800 34px/1.15 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
+.verdict small { display: block; margin-top: 8px; font: 400 15px/1.5 var(--text); letter-spacing: 0; color: var(--muted); }
+.duel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.side { display: flex; flex-direction: column; gap: 8px; border-top: 3px solid var(--a); padding-top: 10px; }
+.side.b { border-color: var(--b); }
+.side .name { font: 700 17px var(--display); overflow-wrap: anywhere; }
+.side .name small { display: block; font: 400 12px var(--text); color: var(--muted); }
+.side .big { font: 800 60px/1 var(--display); letter-spacing: -0.04em; }
+.side .big small { font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--muted); margin-left: 8px; }
+.crown { display: inline-block; font: 600 11px var(--text); letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; color: var(--bg); background: var(--fg); align-self: flex-start; }
+
+.track { height: 14px; background: var(--none); border-radius: 2px; overflow: hidden; display: flex; }
+.track i { display: block; height: 100%; }
+.fa { background: var(--a); } .fb { background: var(--b); } .fboth { background: var(--both); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 11px; height: 11px; border-radius: 2px; display: inline-block; flex: none; }
+.sw.none { background: var(--none); border: 1px solid var(--line); }
+
+section { display: flex; flex-direction: column; gap: 14px; }
+.sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+
+.metrics { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) minmax(120px, auto); gap: 14px 18px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
+.metrics .label { font-weight: 600; }
+.metrics .label small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.bars { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bars .row { display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 10px; align-items: center; }
+.bars .track { height: 10px; }
+.bars .val { font: 600 13px var(--text); text-align: right; }
+.lead { font: 700 15px var(--display); text-align: right; white-space: nowrap; }
+.lead small { display: block; font: 400 12px var(--text); color: var(--muted); }
+
+.scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.tall { max-height: 620px; overflow-y: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 8px 12px; text-align: left; white-space: nowrap; }
+thead th { font-size: 12px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); vertical-align: bottom; }
+tbody tr + tr > * { border-top: 1px solid var(--line); }
+td.r, th.r { text-align: right; }
+.matrix { min-width: 860px; table-layout: fixed; }
+.matrix th.c { text-align: center; }
+.matrix th.c b { display: block; font: 700 15px var(--display); color: var(--fg); }
+.matrix th.area { width: 200px; }
+.matrix tbody th { font-weight: 600; }
+.matrix tbody th small { display: block; font-weight: 400; font-size: 12px; }
+.matrix td { padding: 4px; }
+.cell {
+	display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+	height: 58px; border-radius: 4px; font: 700 16px var(--display); font-variant-numeric: tabular-nums;
+	background: color-mix(in oklab, var(--tint) calc(var(--p) * 0.6%), var(--surface));
+}
+.cell small { font: 400 11px var(--text); opacity: 0.8; }
+.empty { display: flex; align-items: center; justify-content: center; height: 58px; color: var(--muted); font-size: 12px; }
+
+.tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+button.pill, input.find {
+	font: 500 13px var(--text); padding: 5px 11px; border-radius: 999px;
+	border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+}
+button.pill { cursor: pointer; }
+button.pill[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+button.pill:focus-visible, input.find:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ch td:first-child { font: 600 13px var(--mono); }
+.ch .what { white-space: normal; min-width: 280px; font-size: 13px; }
+.ch .what code { color: var(--muted); }
+.ch .where { font: 400 12px var(--mono); color: var(--accent); }
+.tag { display: inline-block; padding: 0 6px; border-radius: 3px; border: 1px solid var(--line); font-size: 12px; margin-right: 4px; }
+.count { font-size: 13px; color: var(--muted); }
+.note { color: var(--muted); max-width: 78ch; font-size: 14px; }
+@media (max-width: 760px) {
+	.duel { grid-template-columns: minmax(0, 1fr); }
+	.verdict { font-size: 26px; }
+	.metrics { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+	.metrics .lead { text-align: left; margin-bottom: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+	<header style="display:flex;flex-direction:column;gap:14px">
+		<h1>Сравнение покрытия OOXML</h1>
+		<nav class="tabs" id="tabs" role="tablist" aria-label="Формат"></nav>
+		<p class="verdict" id="verdict"></p>
+	</header>
+
+	<div class="duel" id="duel"></div>
+
+	<section>
+		<h2>Как пересекаются элементы</h2>
+		<div class="track" id="overlap" style="height:18px"></div>
+		<div class="legend" id="overlap-legend"></div>
+	</section>
+
+	<section>
+		<h2>Кто впереди по каждому показателю</h2>
+		<div class="metrics" id="metrics"></div>
+		<p class="note">Все показатели означают «имя из схемы упомянуто в исходниках», а не «работает как в Office». Чтение, запись и «создаётся через API» зависят от шаблонов путей в конфигурации каждого проекта; у проекта без своей конфигурации они занижены.</p>
+	</section>
+
+	<section>
+		<div class="sec-head">
+			<h2>Область × версия Office</h2>
+			<div class="legend"><span><i class="sw fa"></i><span id="la"></span> впереди</span><span><i class="sw fb"></i><span id="lb"></span> впереди</span></div>
+		</div>
+		<p class="note">В ячейке отрыв в процентных пунктах по доле найденных элементов, ниже доли обеих сторон. Цвет показывает, кто впереди, насыщенность: насколько.</p>
+		<div class="scroll"><table class="matrix"><thead id="mhead"></thead><tbody id="matrix"></tbody></table></div>
+	</section>
+
+	<section>
+		<div class="sec-head"><h2>Отличия по элементам</h2><span class="count" id="count"></span></div>
+		<div class="tools"><span id="filters" class="tools"></span><input class="find" id="find" type="search" placeholder="Найти элемент" aria-label="Найти элемент"></div>
+		<div class="scroll tall"><table class="ch"><thead><tr><th>Элемент</th><th>Область</th><th>Отличие</th><th class="r">Файлов</th><th>Где</th></tr></thead><tbody id="rows"></tbody></table></div>
+	</section>
+</div>
+<script>
+const DATA = /*__DATA__*/null;
+if (!DATA) {
+	document.querySelector('.page').innerHTML = '<h1>Это шаблон сравнения, данных в нём нет</h1><p>Соберите его командой <code>uv run python -m spec_coverage compare a/coverage.json b/coverage.json</code>.</p>';
+	throw new Error('compare template opened without data');
+}
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const fmt = (n) => n.toLocaleString('ru-RU');
+const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+const times = (hi, lo) => (lo ? (hi / lo).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) : null);
+const LABEL = { rw: 'чтение и запись', ro: 'только чтение', wo: 'только запись', seen: 'упомянуто', kept: 'как есть', none: 'не найдено' };
+const OFFICE = { Office2007: '2007', Office2010: '2010', Office2013: '2013', Office2016: '2016', Office2019: '2019', Office2021: '2021', Microsoft365: '365' };
+const A = DATA.before, B = DATA.after;
+const FORMATS = [['all', 'Все форматы'], ['pptx', 'PowerPoint'], ['docx', 'Word'], ['xlsx', 'Excel']];
+let format = FORMATS.some((f) => '#' + f[0] === location.hash) ? location.hash.slice(1) : 'all';
+let kind = 'all', drawRows = () => {};
+const nameA = `<span class="ca">${esc(A.project)}</span>`, nameB = `<span class="cb">${esc(B.project)}</span>`;
+
+function render() {
+const V = DATA.views[format], TA = V.before, TB = V.after;
+const changes = DATA.changes.filter((c) => format === 'all' || (DATA.formats[c.area] || ['pptx', 'docx', 'xlsx']).includes(format));
+$('tabs').innerHTML = FORMATS.map(([f, label]) => {
+	const v = DATA.views[f], d = pct(v.after.found, v.after.elements) - pct(v.before.found, v.before.elements);
+	return `<button type="button" role="tab" data-f="${f}" aria-selected="${f === format}">${label}<b class="${d > 0 ? 'cb' : d < 0 ? 'ca' : ''}">${d ? '+' + Math.abs(d) : '='}</b></button>`;
+}).join('');
+// Verdict: element coverage decides; when it ties, the other metrics say who moved.
+const pa = pct(TA.found, TA.elements), pb = pct(TB.found, TB.elements), gap = TB.found - TA.found;
+const METRICS = [
+	['Элементы', 'упомянуты в коде', 'found', 'elements'],
+	['Атрибуты', 'в файле своего элемента', 'attributesFound', 'attributes'],
+	['Значения перечислений', 'рядом со своим элементом', 'valuesFound', 'values'],
+	['Создаётся через API', 'элементы в файлах создания', 'api', 'elements'],
+	['Значения через API', 'значения в файлах создания', 'valuesApi', 'values'],
+];
+if (gap) {
+	const win = gap > 0 ? nameB : nameA, lose = gap > 0 ? nameA : nameB;
+	const hi = Math.max(TA.found, TB.found), lo = Math.min(TA.found, TB.found), x = times(hi, lo);
+	$('verdict').innerHTML = `${win} опережает ${lose} на ${Math.abs(pb - pa)} п.п.` +
+		`<small>${fmt(hi)} против ${fmt(lo)} элементов из ${fmt(TB.elements)} в схемах${x && hi / lo >= 1.15 ? `, в ${x} раза больше` : `, разница ${fmt(hi - lo)}`}.</small>`;
+} else {
+	const moved = METRICS.slice(1).map(([label, , key]) => [label, TB[key] - TA[key]]).filter((m) => m[1]);
+	$('verdict').innerHTML = `По элементам ничья: ${pa}%` +
+		`<small>${moved.length ? 'Отличаются: ' + moved.map(([l, d]) => `${l.toLowerCase()} ${d > 0 ? '+' : ''}${fmt(d)} у ${d > 0 ? nameB : nameA}`).join(', ') + '.' : 'Остальные показатели тоже совпадают.'}</small>`;
+}
+
+$('duel').innerHTML = [[A, TA, pa, '', 'fa', gap < 0], [B, TB, pb, 'b', 'fb', gap > 0]].map(([s, t, p, cls, fill, lead]) => `
+	<div class="side ${cls}">
+		${lead ? '<span class="crown">впереди</span>' : ''}
+		<div class="name">${esc(s.project)}<small>${s.commit ? 'коммит ' + esc(s.commit) + ' · ' : ''}${fmt(s.files)} файлов</small></div>
+		<div class="big num">${p}%<small>${fmt(t.found)} из ${fmt(t.elements)} элементов</small></div>
+		<div class="track"><i class="${fill}" style="width:${(100 * t.found) / t.elements}%"></i></div>
+	</div>`).join('');
+
+const O = V.overlap, all = O.onlyBefore + O.both + O.onlyAfter + O.neither;
+$('overlap').innerHTML = [['fa', O.onlyBefore], ['fboth', O.both], ['fb', O.onlyAfter]].map(([c, n]) => `<i class="${c}" style="width:${(100 * n) / all}%"></i>`).join('');
+$('overlap-legend').innerHTML = [
+	['fa', `только ${esc(A.project)}`, O.onlyBefore], ['fboth', 'у обоих', O.both],
+	['fb', `только ${esc(B.project)}`, O.onlyAfter], ['none', 'ни у кого', O.neither],
+].map(([c, l, n]) => `<span><i class="sw ${c}"></i>${l} <b class="num" style="color:var(--fg)">${fmt(n)}</b> (${pct(n, all)}%)</span>`).join('');
+
+$('metrics').innerHTML = METRICS.map(([label, sub, key, of]) => {
+	const a = TA[key], b = TB[key], max = Math.max(TA[of], 1), d = b - a, x = times(Math.max(a, b), Math.min(a, b));
+	const row = (v, fill) => `<div class="row"><div class="track"><i class="${fill}" style="width:${(100 * v) / max}%"></i></div><span class="val num">${fmt(v)}</span></div>`;
+	const lead = d ? `<span class="${d > 0 ? 'cb' : 'ca'}">${d > 0 ? esc(B.project) : esc(A.project)}</span><small>+${fmt(Math.abs(d))}${x && Math.max(a, b) / Math.max(Math.min(a, b), 1) >= 1.15 ? `, в ${x} раза` : ''}</small>` : '<span class="muted">поровну</span>';
+	return `<div class="label">${label}<small>${sub}, из ${fmt(TA[of])}</small></div><div class="bars">${row(a, 'fa')}${row(b, 'fb')}</div><div class="lead">${lead}</div>`;
+}).join('');
+
+$('la').textContent = A.project; $('lb').textContent = B.project;
+const offices = DATA.offices.filter((o) => Object.values(V.cells).some((row) => row[o]));
+$('mhead').innerHTML = '<tr><th class="area">Область</th>' + offices.map((o) => `<th class="c"><b>Office ${OFFICE[o]}</b></th>`).join('') + '</tr>';
+$('matrix').innerHTML = Object.entries(V.cells).map(([area, row]) => {
+	const sum = Object.values(row).reduce((s, c) => [s[0] + c[0], s[1] + c[2], s[2] + c[3]], [0, 0, 0]);
+	const d = sum[1] - sum[0];
+	const who = d ? `<small class="${d > 0 ? 'cb' : 'ca'}">${d > 0 ? esc(B.project) : esc(A.project)} +${fmt(Math.abs(d))}</small>` : '<small class="muted">поровну</small>';
+	return `<tr><th scope="row">${esc(area)}${who}</th>` + offices.map((o) => {
+		const c = row[o];
+		if (!c) return '<td><div class="empty">нет схемы</div></td>';
+		const a = pct(c[0], c[1]), b = pct(c[2], c[3]), diff = b - a;
+		return `<td><div class="cell" style="--p:${Math.abs(diff)};--tint:var(${diff >= 0 ? '--b' : '--a'})" title="${c[0]} и ${c[2]} из ${c[3]}">${diff ? '+' + Math.abs(diff) : '='}<small>${a}% · ${b}%</small></div></td>`;
+	}).join('') + '</tr>';
+}).join('');
+
+const onlyA = (c) => c.status && c.status[1] === 'none', onlyB = (c) => c.status && c.status[0] === 'none';
+const KIND = {
+	all: ['Все', () => true],
+	onlyA: [`Только ${A.project}`, onlyA],
+	onlyB: [`Только ${B.project}`, onlyB],
+	status: ['Другой статус', (c) => c.status && !onlyA(c) && !onlyB(c)],
+	api: ['API', (c) => c.api],
+	attrs: ['Атрибуты', (c) => c.attributes.length || c.attributesLost.length],
+	values: ['Значения', (c) => c.values.length || c.valuesLost.length || c.apiValues.length || c.apiValuesLost.length],
+};
+if (!KIND[kind]) kind = 'all';
+const plus = `<b class="cb">+</b>`, minus = `<b class="ca">+</b>`;
+function describe(c) {
+	const out = [];
+	if (c.status) out.push(`<span class="tag">${LABEL[c.status[0]]} → ${LABEL[c.status[1]]}</span>`);
+	if (c.api) out.push(`<span class="tag ${c.api[1] ? 'cb' : 'ca'}">API у ${c.api[1] ? 'B' : 'A'}</span>`);
+	if (c.attributes.length) out.push(`${plus} <code>${c.attributes.map(esc).join(' ')}</code>`);
+	if (c.attributesLost.length) out.push(`${minus} <code>${c.attributesLost.map(esc).join(' ')}</code>`);
+	if (c.values.length) out.push(`${plus} <code>${c.values.map(esc).join(' ')}</code>`);
+	if (c.valuesLost.length) out.push(`${minus} <code>${c.valuesLost.map(esc).join(' ')}</code>`);
+	if (c.apiValues.length) out.push(`${plus} API <code>${c.apiValues.map(esc).join(' ')}</code>`);
+	if (c.apiValuesLost.length) out.push(`${minus} API <code>${c.apiValuesLost.map(esc).join(' ')}</code>`);
+	return out.join(' ');
+}
+function draw() {
+	const q = $('find').value.trim().toLowerCase();
+	$('filters').innerHTML = Object.entries(KIND).map(([k, [label, test]]) => [k, label, changes.filter(test).length])
+		.filter(([k, , n]) => k === 'all' || n)
+		.map(([k, label, n]) => `<button type="button" class="pill" data-k="${k}" aria-pressed="${k === kind}">${esc(label)} ${fmt(n)}</button>`).join('');
+	const rows = changes.filter((c) => KIND[kind][1](c) && (!q || c.name.toLowerCase().includes(q)));
+	const shown = rows.slice(0, 1500);
+	$('count').textContent = `показано ${fmt(shown.length)} из ${fmt(rows.length)}`;
+	$('rows').innerHTML = shown.map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.area)} <span class="muted">${OFFICE[c.office] || ''}</span></td>
+		<td class="what">${describe(c) || '<span class="muted">только число файлов</span>'}</td>
+		<td class="r num">${c.files ? `<span class="${c.files > 0 ? 'cb' : 'ca'}">${c.files > 0 ? '+' : '−'}${fmt(Math.abs(c.files))}</span>` : ''}</td><td class="where">${esc(c.at)}</td></tr>`).join('');
+}
+drawRows = draw;
+draw();
+}
+$('filters').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { kind = b.dataset.k; drawRows(); } });
+$('find').addEventListener('input', () => drawRows());
+$('tabs').addEventListener('click', (e) => {
+	const b = e.target.closest('button');
+	if (!b) return;
+	format = b.dataset.f;
+	history.replaceState(null, '', format === 'all' ? location.pathname : '#' + format);
+	render();
+});
+render();
+</script>
+</body>
+</html>
