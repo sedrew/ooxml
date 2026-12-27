@@ -1,7 +1,8 @@
 import type { ShapeStyle, XmlObject } from '../../types';
 import { serializeColorChoiceWithRef } from '../../utils/color-xml-preservation';
 import { applyDrawingLineDash } from '../../utils/drawing-line-dash';
-import { LN_CHILD_ORDER, reorderObjectKeysByLocalName } from '../../utils/xml-reorder';
+import { DRAWING_LINE_CHILD_ORDER } from '../../../../drawingml/line-order';
+import { reorderObjectKeysByLocalName } from '../../utils/xml-reorder';
 import { mergeDrawingFillXml } from '../builders/drawing-fill-xml';
 import type { ShapeStyleGate } from './authored-shape-style';
 import { createLineStyleGate, fillIsPurelyStyleMatrix } from './authored-shape-style';
@@ -385,7 +386,7 @@ export function writeShapeStroke(
 	// insertion order, so put `a:ln` in CT_LineProperties order once here.
 	const lineNode = spPr['a:ln'];
 	if (lineNode && typeof lineNode === 'object' && !Array.isArray(lineNode)) {
-		spPr['a:ln'] = reorderObjectKeysByLocalName(lineNode as XmlObject, LN_CHILD_ORDER);
+		spPr['a:ln'] = reorderObjectKeysByLocalName(lineNode as XmlObject, DRAWING_LINE_CHILD_ORDER);
 	}
 }
 

@@ -11,7 +11,8 @@ import type {
 	PptxTableCell3D,
 	XmlObject,
 } from '../../types';
-import { LN_CHILD_ORDER, reorderObjectKeys } from '../../utils/xml-reorder';
+import { DRAWING_LINE_CHILD_ORDER } from '../../../../drawingml/line-order';
+import { reorderObjectKeys, reorderObjectKeysByLocalName } from '../../utils/xml-reorder';
 import { colorChoiceXml, ensureChild, facetEquals } from './table-style-xml-helpers';
 
 /** EMU per CSS pixel (96 DPI). Matches the border/cell3D parse side. */
@@ -83,7 +84,7 @@ function mergeBorderSideXml(border: ParsedTableStyleBorder, existingSide: unknow
 	} else if (border.color) {
 		ln['a:solidFill'] = { 'a:srgbClr': { '@_val': border.color.replace('#', '') } };
 	}
-	existing['a:ln'] = reorderObjectKeys(ln, LN_CHILD_ORDER);
+	existing['a:ln'] = reorderObjectKeysByLocalName(ln, DRAWING_LINE_CHILD_ORDER);
 	return existing;
 }
 

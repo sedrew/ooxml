@@ -1,22 +1,11 @@
 // DrawingML outline writer. Patch changed fields while preserving authored tokens and extensions.
 import { NS, buildXml, elements, first, parseXml, type XmlElement } from '../xml/index';
 import { drawingDashLength, parseDrawingLine } from './drawing-fill';
+import { DRAWING_LINE_CHILD_ORDER as ORDER, DRAWING_LINE_FILLS as FILLS } from './line-order';
 import { drawingFillXml } from './write-fill';
 import { patchDrawingColorIn } from './patch-color';
 import type { DrawingLine } from './types';
 
-const FILLS = ['noFill', 'solidFill', 'gradFill', 'pattFill', 'blipFill', 'grpFill'];
-const ORDER = [
-	...FILLS,
-	'prstDash',
-	'custDash',
-	'round',
-	'bevel',
-	'miter',
-	'headEnd',
-	'tailEnd',
-	'extLst',
-];
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 function importXml(host: XmlElement, xml: string): XmlElement {
